@@ -2,11 +2,11 @@
 /* eslint-disable no-redeclare */
 import * as z from 'zod';
 import { ZodType } from 'zod';
-import { compareTemporal, type ZodCheckTemporalParams } from './checks.js';
+import { compareTemporal, type TemporalOrder, type ZodCheckTemporalParams } from './checks.js';
 import type { ZodIssueInvalidTemporal } from './errors.js';
 import { isTemporalName, temporalJSONSchema } from './json-schema.js';
 import type * as temporal from './types.js';
-import type { TemporalClass, TemporalName } from './types.js';
+import type { TemporalClass, TemporalCompareOptions, TemporalName } from './types.js';
 
 /** Zod treats kinds it does not know as leaf schemas. */
 const kind = 'temporal' as z.core.$ZodTypeDef['type'];
@@ -27,6 +27,12 @@ export interface ZodTemporalInternals<Like = unknown, Instance = unknown> extend
 	}>;
 }
 
+/** The parts of a Temporal schema shared by every type. */
+type TemporalSchema<Like = unknown, Instance = unknown> = z._ZodType<ZodTemporalInternals<Like, Instance>> & {
+	minimum: Instance | null;
+	maximum: Instance | null;
+};
+
 export interface ZodTemporal<Like = unknown, Instance = unknown> extends z._ZodType<
 	ZodTemporalInternals<Like, Instance>
 > {
@@ -42,54 +48,67 @@ export interface ZodTemporal<Like = unknown, Instance = unknown> extends z._ZodT
 	maximum: Instance | null;
 }
 
+/** Sets up parsing, JSON Schema, and bounds, returning a function that adds a comparison check. */
+function initialize<Like, Instance, Schema extends TemporalSchema<Like, Instance>>(
+	inst: Schema,
+	def: ZodTemporalDef<Like, Instance>,
+	options?: TemporalCompareOptions
+) {
+	z.core.$ZodType.init(inst, def);
+
+	inst._zod.parse = payload => {
+		const input = payload.value;
+
+		try {
+			payload.value = def.class.from(input as Like);
+		} catch {
+			payload.issues.push({ code: 'invalid_type', expected: 'temporal', input, inst });
+		}
+
+		return payload;
+	};
+
+	ZodType.init(inst, def);
+
+	inst._zod.processJSONSchema = (context, json, params) => {
+		const { name } = def.class;
+		if (isTemporalName(name)) {
+			Object.assign(json, temporalJSONSchema(name, context.io));
+			return;
+		}
+
+		z.core.handleUnrepresentable(inst, context, json, params, `${name} cannot be represented in JSON Schema`);
+	};
+
+	const { bag } = inst._zod;
+	inst.minimum = bag.minimum ?? null;
+	inst.maximum = bag.maximum ?? null;
+
+	return (value: Like, results: TemporalOrder[], params?: string | ZodCheckTemporalParams): Schema =>
+		inst.check(compareTemporal(def.class, value, results, params, options));
+}
+
 export const ZodTemporal: z.core.$constructor<ZodTemporal> = /*@__PURE__*/ z.core.$constructor(
 	'ZodTemporal',
 	(inst, def) => {
-		z.core.$ZodType.init(inst, def);
-
-		inst._zod.parse = payload => {
-			const input = payload.value;
-
-			try {
-				payload.value = def.class.from(input);
-			} catch {
-				payload.issues.push({ code: 'invalid_type', expected: 'temporal', input, inst });
-			}
-
-			return payload;
-		};
-
-		ZodType.init(inst, def);
-
-		inst._zod.processJSONSchema = (context, json, params) => {
-			const { name } = def.class;
-			if (isTemporalName(name)) {
-				Object.assign(json, temporalJSONSchema(name, context.io));
-				return;
-			}
-
-			z.core.handleUnrepresentable(inst, context, json, params, `${name} cannot be represented in JSON Schema`);
-		};
-
-		inst.min = (value, params) => inst.check(compareTemporal(def.class, value, [0, 1], params));
-		inst.max = (value, params) => inst.check(compareTemporal(def.class, value, [0, -1], params));
-		inst.before = (value, params) => inst.check(compareTemporal(def.class, value, [-1], params));
-		inst.after = (value, params) => inst.check(compareTemporal(def.class, value, [1], params));
-		inst.equals = (value, params) => inst.check(compareTemporal(def.class, value, [0], params));
-
-		const { bag } = inst._zod;
-		inst.minimum = bag.minimum ?? null;
-		inst.maximum = bag.maximum ?? null;
+		const compare = initialize(inst, def);
+		inst.min = (value, params) => compare(value, [0, 1], params);
+		inst.max = (value, params) => compare(value, [0, -1], params);
+		inst.before = (value, params) => compare(value, [-1], params);
+		inst.after = (value, params) => compare(value, [1], params);
+		inst.equals = (value, params) => compare(value, [0], params);
 	}
 );
 
-export type ZodTemporalParams<Schema extends ZodTemporal = ZodTemporal> = z.core.Params<
+type AnyTemporalSchema = z._ZodType<ZodTemporalInternals>;
+
+export type ZodTemporalParams<Schema extends AnyTemporalSchema = ZodTemporal> = z.core.Params<
 	Schema,
 	NonNullable<Schema['_zod']['isst']>,
 	'type' | 'checks' | 'error' | 'class'
 >;
 
-function create<Schema extends ZodTemporal>(
+function create<Schema extends AnyTemporalSchema>(
 	Class: z.core.$constructor<Schema>,
 	name: TemporalName,
 	params?: string | ZodTemporalParams<Schema>
@@ -99,6 +118,63 @@ function create<Schema extends ZodTemporal>(
 		class: Temporal[name],
 		...z.core.util.normalizeParams(params),
 	});
+}
+
+export interface ZodDurationDef extends ZodTemporalDef<temporal.DurationLike, temporal.Duration> {
+	/** Required to compare durations with years, months, or weeks. */
+	relativeTo?: temporal.DurationRelativeTo;
+}
+
+export interface ZodDurationInternals extends ZodTemporalInternals<temporal.DurationLike, temporal.Duration> {
+	def: ZodDurationDef;
+}
+
+export interface ZodDuration extends z._ZodType<ZodDurationInternals> {
+	/** Requires the input to be equal to or longer than `value`. */
+	min(value: temporal.DurationLike, params?: string | ZodCheckTemporalParams): this;
+	/** Requires the input to be equal to or shorter than `value`. */
+	max(value: temporal.DurationLike, params?: string | ZodCheckTemporalParams): this;
+	/** Requires the input to be shorter than `value`. */
+	lt(value: temporal.DurationLike, params?: string | ZodCheckTemporalParams): this;
+	/** Requires the input to be longer than `value`. */
+	gt(value: temporal.DurationLike, params?: string | ZodCheckTemporalParams): this;
+	equals(value: temporal.DurationLike, params?: string | ZodCheckTemporalParams): this;
+
+	minimum: temporal.Duration | null;
+	maximum: temporal.Duration | null;
+}
+
+export const ZodDuration: z.core.$constructor<ZodDuration> = /*@__PURE__*/ z.core.$constructor(
+	'ZodDuration',
+	(inst, def) => {
+		const options = { relativeTo: def.relativeTo };
+		const check = initialize(inst, def, options);
+
+		/** @throws RangeError if `value` has years, months, or weeks and there is no `relativeTo`. */
+		const compare = (
+			value: temporal.DurationLike,
+			results: TemporalOrder[],
+			params?: string | ZodCheckTemporalParams
+		) => {
+			try {
+				def.class.compare(value, 'PT0S', options);
+			} catch (cause) {
+				const display = typeof value == 'string' ? value : JSON.stringify(value);
+				throw new RangeError(`Can't compare Duration values with ${display}`, { cause });
+			}
+			return check(value, results, params);
+		};
+
+		inst.min = (value, params) => compare(value, [0, 1], params);
+		inst.max = (value, params) => compare(value, [0, -1], params);
+		inst.lt = (value, params) => compare(value, [-1], params);
+		inst.gt = (value, params) => compare(value, [1], params);
+		inst.equals = (value, params) => compare(value, [0], params);
+	}
+);
+
+export function duration(params?: string | ZodTemporalParams<ZodDuration>): ZodDuration {
+	return create(ZodDuration, 'Duration', params);
 }
 
 export type ZodInstant = ZodTemporal<temporal.InstantLike, temporal.Instant>;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
-export type TemporalName = 'Instant' | 'PlainDate' | 'PlainDateTime' | 'PlainTime' | 'PlainYearMonth' | 'ZonedDateTime';
+export type TemporalName =
+	'Duration' | 'Instant' | 'PlainDate' | 'PlainDateTime' | 'PlainTime' | 'PlainYearMonth' | 'ZonedDateTime';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Constructor<Name extends TemporalName> =
@@ -13,6 +14,8 @@ type LikeOf<Name extends TemporalName> =
 	Constructor<Name> extends { from(item: infer Like, ...rest: any[]): any } ? Like : any;
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+export type Duration = InstanceOf<'Duration'>;
+export type DurationLike = LikeOf<'Duration'>;
 export type Instant = InstanceOf<'Instant'>;
 export type InstantLike = LikeOf<'Instant'>;
 export type PlainDate = InstanceOf<'PlainDate'>;
@@ -26,8 +29,15 @@ export type PlainYearMonthLike = LikeOf<'PlainYearMonth'>;
 export type ZonedDateTime = InstanceOf<'ZonedDateTime'>;
 export type ZonedDateTimeLike = LikeOf<'ZonedDateTime'>;
 
+/** The starting point for comparing durations with years, months, or weeks. */
+export type DurationRelativeTo = PlainDateLike | ZonedDateTimeLike;
+
+export interface TemporalCompareOptions {
+	relativeTo?: DurationRelativeTo;
+}
+
 export interface TemporalClass<Like, Instance> {
 	readonly name: string;
 	from(like: Like): Instance;
-	compare(one: Like, two: Like): number;
+	compare(one: Like, two: Like, options?: TemporalCompareOptions): number;
 }

@@ -67,6 +67,23 @@ function calendar(io: IO): string {
 /** Strings in the form `toJSON()` produces, with some relaxations for input. */
 function pattern(name: TemporalName, io: IO): string {
 	switch (name) {
+		case 'Duration': {
+			const digits = (field: string) =>
+				io == 'output' ? String.raw`\d+` : String.raw`\d{1,${durationDigits[field]}}`;
+			const unit = (field: string, designator: string) => `(?:${digits(field)}${designator})?`;
+			return (
+				(io == 'output' ? '-?' : '[+-]?')
+				+ 'P(?=\\d|T\\d)'
+				+ unit('years', 'Y')
+				+ unit('months', 'M')
+				+ unit('weeks', 'W')
+				+ unit('days', 'D')
+				+ '(?:T(?=\\d)'
+				+ unit('hours', 'H')
+				+ unit('minutes', 'M')
+				+ String.raw`(?:${digits('seconds')}(?:\.\d{1,9})?S)?)?`
+			);
+		}
 		case 'Instant':
 			return `${date(io)}T${time(io)}` + (io == 'output' ? 'Z' : `(?:Z|${offset})`);
 		case 'PlainDate':
@@ -108,6 +125,39 @@ function timeProperties(): Record<string, Schema> {
 	};
 }
 
+/**
+ * The most digits each duration field can have in input.
+ * At these limits, the time fields together stay below the 2^53 seconds Temporal supports.
+ */
+const durationDigits: Record<string, number> = {
+	years: 9,
+	months: 9,
+	weeks: 9,
+	days: 10,
+	hours: 11,
+	minutes: 12,
+	seconds: 15,
+	milliseconds: 15,
+	microseconds: 15,
+	nanoseconds: 15,
+};
+
+/** Duration fields within `durationDigits`, all with the same sign. */
+function durationObject(): Schema {
+	const fields = (field: (name: string) => Schema) =>
+		Object.fromEntries(Object.keys(durationDigits).map(name => [name, field(name)]));
+	return {
+		type: 'object',
+		properties: fields(name => {
+			const limit = 10 ** durationDigits[name] - 1;
+			return integer(-limit, limit);
+		}),
+		additionalProperties: false,
+		minProperties: 1,
+		anyOf: [{ properties: fields(() => ({ minimum: 0 })) }, { properties: fields(() => ({ maximum: 0 })) }],
+	};
+}
+
 /** The ISO calendar property bag `from()` accepts, if there is one. */
 function object(name: TemporalName): Schema | undefined {
 	const bag = (properties: Record<string, Schema>, required: string[]): Schema => ({
@@ -118,6 +168,8 @@ function object(name: TemporalName): Schema | undefined {
 	});
 
 	switch (name) {
+		case 'Duration':
+			return durationObject();
 		case 'Instant':
 			return;
 		case 'PlainDate':
@@ -143,7 +195,15 @@ function object(name: TemporalName): Schema | undefined {
 }
 
 export function isTemporalName(name: string): name is TemporalName {
-	return ['Instant', 'PlainDate', 'PlainDateTime', 'PlainTime', 'PlainYearMonth', 'ZonedDateTime'].includes(name);
+	return [
+		'Duration',
+		'Instant',
+		'PlainDate',
+		'PlainDateTime',
+		'PlainTime',
+		'PlainYearMonth',
+		'ZonedDateTime',
+	].includes(name);
 }
 
 /** The JSON Schema for a Temporal type's input, or for its output as serialized by `toJSON()`. */

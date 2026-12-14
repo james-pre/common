@@ -17,6 +17,7 @@ Event.parse({ name: 'Launch', date: '2026-03-14', start: '2026-03-14T09:00:00-05
 
 | Schema                | Input                         | Output                    |
 | --------------------- | ----------------------------- | ------------------------- |
+| `zt.duration()`       | `Temporal.DurationLike`       | `Temporal.Duration`       |
 | `zt.instant()`        | `Temporal.InstantLike`        | `Temporal.Instant`        |
 | `zt.plainDate()`      | `Temporal.PlainDateLike`      | `Temporal.PlainDate`      |
 | `zt.plainDateTime()`  | `Temporal.PlainDateTimeLike`  | `Temporal.PlainDateTime`  |
@@ -25,6 +26,16 @@ Event.parse({ name: 'Launch', date: '2026-03-14', start: '2026-03-14T09:00:00-05
 | `zt.zonedDateTime()`  | `Temporal.ZonedDateTimeLike`  | `Temporal.ZonedDateTime`  |
 
 Each schema has `min`, `max`, `before`, `after`, and `equals` checks, and exposes the bounds from `min` and `max` as `minimum` and `maximum`. Use `z.instanceof(Temporal.PlainDate)` instead to only accept existing Temporal objects.
+
+## Durations
+
+`zt.duration()` has `lt` and `gt` checks in place of `before` and `after`. Comparing durations with years, months, or weeks needs a starting point:
+
+```ts
+zt.duration({ relativeTo: '2026-01-01' }).max('P1M');
+```
+
+Without `relativeTo`, a bound with those units throws a `RangeError`, and an input with them fails every check with an `invalid_temporal` issue whose `received` is `incomparable`.
 
 ## Errors
 
