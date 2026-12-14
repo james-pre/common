@@ -4,6 +4,7 @@ import * as z from 'zod';
 import { ZodType } from 'zod';
 import { compareTemporal, type ZodCheckTemporalParams } from './checks.js';
 import type { ZodIssueInvalidTemporal } from './errors.js';
+import { isTemporalName, temporalJSONSchema } from './json-schema.js';
 import type * as temporal from './types.js';
 import type { TemporalClass, TemporalName } from './types.js';
 
@@ -61,13 +62,13 @@ export const ZodTemporal: z.core.$constructor<ZodTemporal> = /*@__PURE__*/ z.cor
 		ZodType.init(inst, def);
 
 		inst._zod.processJSONSchema = (context, json, params) => {
-			z.core.handleUnrepresentable(
-				inst,
-				context,
-				json,
-				params,
-				'Temporal values cannot be represented in JSON Schema'
-			);
+			const { name } = def.class;
+			if (isTemporalName(name)) {
+				Object.assign(json, temporalJSONSchema(name, context.io));
+				return;
+			}
+
+			z.core.handleUnrepresentable(inst, context, json, params, `${name} cannot be represented in JSON Schema`);
 		};
 
 		inst.min = (value, params) => inst.check(compareTemporal(def.class, value, [0, 1], params));
