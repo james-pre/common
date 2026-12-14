@@ -32,11 +32,11 @@
 		"build": "tsc"
 	},
 	"engines": {
-		"node": ">=22.0.0"
+		"node": ">=22"
 	},
 	"peerDependencies": {
 		"commander": "^15.0.0",
-		"utilium": "^3.7.0",
+		"utilium": "^3.16.0",
 		"zod": "^4.5.0"
 	},
 	"peerDependenciesMeta": {

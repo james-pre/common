@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import type { FlattenKeys, GetByString, PartialRecursive } from 'utilium';
-import { deepAssign, getByString, memoize, setByString } from 'utilium';
+import { deepAssign, deepClone, getByString, memoize, setByString } from 'utilium';
 import * as z from 'zod';
 import * as defaults from './defaults.js';
 
@@ -129,11 +129,11 @@ export class Manager<
 	}
 
 	public get files(): IteratorObject<Readonly<File<FileData, LoadOpts>>> {
-		return this._files.values().map(f => structuredClone(f));
+		return this._files.values().map(f => deepClone(f));
 	}
 
 	public configAt(path: string): Readonly<FileData> | undefined {
-		return structuredClone(this._files.get(path)?.data);
+		return deepClone(this._files.get(path)?.data);
 	}
 
 	public readonly data: z.output<Schema>;
@@ -164,7 +164,7 @@ export class Manager<
 	 * A fresh config with only the schema's defaults applied.
 	 */
 	public get defaults(): z.output<Schema> & In {
-		return structuredClone(defaults.of(this.schema) ?? {}) as z.output<Schema> & In;
+		return deepClone(defaults.of(this.schema) ?? {}) as z.output<Schema> & In;
 	}
 
 	public get<const K extends string | number = FlattenKeys<z.output<Schema>>>(
@@ -184,7 +184,7 @@ export class Manager<
 	 * Deeply merge `config` into the current config. Arrays are replaced rather than combined.
 	 */
 	public merge(config: PartialRecursive<In>) {
-		deepAssign(this.data as object, structuredClone(config) as object, { replaceArrays: true });
+		deepAssign(this.data as object, deepClone(config) as object, { replaceArrays: true });
 		defaults.with(this.schema, this.data);
 		this.emit('change');
 	}
