@@ -17,7 +17,8 @@
 		{ "path": "./packages/config" },
 		{ "path": "./packages/locales" },
 		{ "path": "./packages/systemd" },
-		{ "path": "./packages/monorepo" }
+		{ "path": "./packages/monorepo" },
+		{ "path": "./packages/zod-temporal" }
 	],
 	"typedocOptions": {
 		"entryPointStrategy": "packages",
