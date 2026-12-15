@@ -74,7 +74,7 @@ cli_release
 		const ws = monorepo.workspace(query);
 		const tag = version ? `${ws.id}@${version}` : monorepo.latestRelease(ws);
 		if (!tag) cli_release.error(`error: ${ws.id} has no releases`);
-		monorepo.git.show('diff', `${tag}..HEAD`, '--', ws.path);
+		monorepo.git.show('diff', `${tag}..HEAD`, '--', ...monorepo.pathspec(ws));
 	});
 
 cli_release

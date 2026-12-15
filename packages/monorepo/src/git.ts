@@ -42,18 +42,18 @@ export class Git {
 		return tags ? tags.split('\n') : [];
 	}
 
-	/** Whether anything in `path` changed between `since` and `HEAD`. */
-	public changedSince(since: string, path: string): boolean {
-		return !this.test('diff', '--quiet', `${since}..HEAD`, '--', path);
+	/** Whether anything matching `pathspec` changed between `since` and `HEAD`. */
+	public changedSince(since: string, pathspec: string | string[]): boolean {
+		return !this.test('diff', '--quiet', `${since}..HEAD`, '--', ...[pathspec].flat());
 	}
 
 	/**
-	 * The non-empty lines of the messages of commits to `path`, oldest first.
+	 * The non-empty lines of the messages of commits to `pathspec`, oldest first.
 	 * @param since Only include commits after this one, rather than all of them.
 	 */
-	public messages(path: string, since?: string | null): string[] {
+	public messages(pathspec: string | string[], since?: string | null): string[] {
 		const range = since ? [`${since}..HEAD`] : [];
-		return this.run('log', '--reverse', '--format=%B', ...range, '--', path)
+		return this.run('log', '--reverse', '--format=%B', ...range, '--', ...[pathspec].flat())
 			.split('\n')
 			.filter(Boolean);
 	}

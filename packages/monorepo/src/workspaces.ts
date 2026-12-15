@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 
 export interface PackageJSON {
 	name?: string;
@@ -33,7 +33,10 @@ export function writePackage(dir: string, pkg: PackageJSON): void {
 }
 
 export interface Workspace {
-	/** The name of the workspace's directory, which its release tags start with. */
+	/**
+	 * Its release tags start with this. It is the name of the workspace's directory,
+	 * or for a workspace inside another one, that workspace's ID and the path between them, like `tasks/mobile`.
+	 */
 	id: string;
 	/** The package's name, or its ID when it has none. */
 	name: string;
@@ -61,12 +64,26 @@ export function listWorkspaces(root: string): Workspace[] {
 		{ cwd: root, exclude: patterns.filter(pattern => pattern.startsWith('!')).map(pattern => pattern.slice(1)) }
 	);
 
-	return paths
-		.filter(path => existsSync(join(root, path, 'package.json')))
-		.sort()
-		.map(path => {
-			const pkg = readPackage(join(root, path));
-			const id = basename(path);
-			return { id, name: pkg.name ?? id, version: pkg.version ?? null, path, private: !!pkg.private };
-		});
+	const list: Workspace[] = [];
+	const ids = new Map<string, Workspace>();
+
+	for (const path of paths.filter(path => existsSync(join(root, path, 'package.json'))).sort()) {
+		const pkg = readPackage(join(root, path));
+		const parent = list.findLast(ws => contains(ws.path, path));
+		const id = parent ? parent.id + '/' + relative(parent.path, path).split(sep).join('/') : basename(path);
+
+		const existing = ids.get(id);
+		if (existing) throw new Error(`${existing.path} and ${path} would both have the ID '${id}'`);
+
+		const workspace = { id, name: pkg.name ?? id, version: pkg.version ?? null, path, private: !!pkg.private };
+		ids.set(id, workspace);
+		list.push(workspace);
+	}
+
+	return list;
+}
+
+/** Whether `path` is inside the directory `parent`, but not `parent` itself. */
+export function contains(parent: string, path: string): boolean {
+	return path.startsWith(parent + sep);
 }

@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { Git } from './git.js';
 import {
+	contains,
 	dependencyFields,
 	findRoot,
 	listWorkspaces,
@@ -79,6 +80,12 @@ export class Monorepo {
 		return workspace;
 	}
 
+	/** The git pathspec of a workspace's own files, which leaves out the workspaces inside it. */
+	public pathspec(workspace: Workspace): string[] {
+		const nested = this.workspaces.filter(ws => contains(workspace.path, ws.path));
+		return [workspace.path, ...nested.map(ws => `:(exclude)${ws.path}`)];
+	}
+
 	/** The tags of a workspace's releases, oldest first. */
 	public releases(workspace: Workspace): string[] {
 		return this.git.tags(`${workspace.id}@*`);
@@ -91,12 +98,12 @@ export class Monorepo {
 	/** Whether a workspace changed since its latest release, or null when it has never been released. */
 	public hasChanged(workspace: Workspace): boolean | null {
 		const latest = this.latestRelease(workspace);
-		return latest === null ? null : this.git.changedSince(latest, workspace.path);
+		return latest === null ? null : this.git.changedSince(latest, this.pathspec(workspace));
 	}
 
 	/** The lines of the messages of the commits to a workspace since its latest release. */
 	public changes(workspace: Workspace): string[] {
-		return this.git.messages(workspace.path, this.latestRelease(workspace));
+		return this.git.messages(this.pathspec(workspace), this.latestRelease(workspace));
 	}
 
 	/**
@@ -116,7 +123,7 @@ export class Monorepo {
 			if (workspace.private) throw new Error(`${workspace.name} is private`);
 
 			const latest = this.latestRelease(workspace);
-			if (latest && !this.git.changedSince(latest, workspace.path))
+			if (latest && !this.git.changedSince(latest, this.pathspec(workspace)))
 				throw new Error(`${workspace.id} has not changed since ${latest}`);
 		}
 
