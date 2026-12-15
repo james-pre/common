@@ -3,7 +3,7 @@ import { Command } from 'commander';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { styleText } from 'node:util';
-import { Monorepo } from './monorepo.js';
+import { Monorepo, type ReleaseOptions } from './monorepo.js';
 import $pkg from '../package.json' with { type: 'json' };
 
 const cli = new Command('monorepo')
@@ -104,7 +104,7 @@ cli_release
 		console.log('Moved', monorepo.retag(monorepo.workspace(query)));
 	});
 
-function release(bumps: [query: string, bump: string][], opts: { push: boolean }) {
+function release(bumps: [query: string, bump: string][], opts: ReleaseOptions) {
 	const monorepo = repo();
 	const releases = monorepo.release(
 		bumps.map(([query, bump]) => [monorepo.workspace(query), bump]),
@@ -124,6 +124,7 @@ cli_release
 		'each workspace, by ID, package name, or path, and anything `npm version` takes, like core:patch or client:1.2.3'
 	)
 	.option('--no-push', 'commit and tag without pushing')
+	.option('--allow-empty', 'release workspaces that have not changed since their latest release')
 	.action((releases: string[], opts) =>
 		release(
 			releases.map(arg => {
@@ -141,6 +142,7 @@ for (const bump of ['patch', 'minor', 'major']) {
 		.description(`Shortcut for version <workspace>:${bump} for each workspace`)
 		.argument('<workspaces...>', 'the workspaces, by ID, package name, or path')
 		.option('--no-push', 'commit and tag without pushing')
+		.option('--allow-empty', 'release workspaces that have not changed since their latest release')
 		.action((queries: string[], opts) =>
 			release(
 				queries.map(query => [query, bump]),

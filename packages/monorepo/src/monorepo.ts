@@ -20,6 +20,12 @@ export interface ReleaseOptions {
 	 * @default true
 	 */
 	push?: boolean;
+
+	/**
+	 * Release workspaces that have not changed since their latest release.
+	 * @default false
+	 */
+	allowEmpty?: boolean;
 }
 
 export interface Release {
@@ -125,6 +131,7 @@ export class Monorepo {
 			if (seen.has(workspace)) throw new Error(`${workspace.id} is released more than once`);
 			seen.add(workspace);
 
+			if (options.allowEmpty) continue;
 			const latest = this.latestRelease(workspace);
 			if (latest && !this.git.changedSince(latest, this.pathspec(workspace)))
 				throw new Error(`${workspace.id} has not changed since ${latest}`);
