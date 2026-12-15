@@ -6,6 +6,7 @@ Workspaces come from the `workspaces` in the root `package.json`.
 Each release is tagged `<id>@<version>`, where the ID is the name of the workspace's directory, like `config@1.2.0`.
 A workspace inside another one has that workspace's ID followed by the path between them, like `tasks/mobile`, and its files don't count as changes to the outer workspace.
 Commands take a workspace by its ID, its package name, or its path.
+Private workspaces can be released too, but `changed`, `log`, and `create-tags` leave them out until they have a release.
 
 ```sh
 monorepo release changed        # workspaces that changed since their latest release
@@ -28,7 +29,7 @@ monorepo rl update client server --to core
 monorepo rl update client server --to core@^1.2.3
 ```
 
-In a release workflow, `resolve` finds the workspace for a tag, checks that the tag matches its version, and sets the `path`, `id`, `name`, and `version` outputs:
+In a release workflow, `resolve` finds the workspace for a tag, checks that the tag matches its version, and sets the `path`, `id`, `name`, `version`, and `private` outputs:
 
 ```yaml
 - name: Resolve package
@@ -38,6 +39,7 @@ In a release workflow, `resolve` finds the workspace for a tag, checks that the 
       TAG: ${{ github.event.release.tag_name }}
 
 - name: Publish
+  if: steps.resolve.outputs.private == 'false'
   run: npm publish
   working-directory: ${{ steps.resolve.outputs.path }}
 ```

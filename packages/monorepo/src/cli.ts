@@ -34,10 +34,10 @@ cli_release
 
 cli_release
 	.command('changed')
-	.description('List the workspaces that changed since their latest release')
+	.description('List the tracked workspaces that changed since their latest release')
 	.action(() => {
 		const monorepo = repo();
-		for (const ws of monorepo.workspaces) {
+		for (const ws of monorepo.tracked()) {
 			const changed = monorepo.hasChanged(ws);
 			if (changed === null) console.log(ws.id, styleText('dim', '(no releases)'));
 			else if (changed) console.log(ws.id);
@@ -46,7 +46,7 @@ cli_release
 
 cli_release
 	.command('log')
-	.description('Show the commits since the latest release of a workspace, or of every workspace')
+	.description('Show the commits since the latest release of a workspace, or of every tracked workspace')
 	.argument('[workspace]', 'the workspace to show, by ID, package name, or path')
 	.action(query => {
 		const monorepo = repo();
@@ -56,7 +56,7 @@ cli_release
 			return;
 		}
 
-		for (const ws of monorepo.workspaces) {
+		for (const ws of monorepo.tracked()) {
 			const changes = monorepo.changes(ws);
 			if (!changes.length) continue;
 			console.log(styleText('bold', `--- ${ws.id} ---`));
@@ -89,7 +89,7 @@ cli_release
 
 cli_release
 	.command('create-tags')
-	.description("Tag the current version of every workspace that hasn't been")
+	.description("Tag the current version of every tracked workspace that hasn't been")
 	.action(() => {
 		for (const tag of repo().createTags()) console.log('Created tag', tag);
 	});
@@ -174,7 +174,7 @@ cli_release
 cli_release
 	.command('resolve')
 	.description(
-		'Print the path of the workspace a release tag is for, checking its version. In GitHub Actions, also set the outputs path, id, name, and version'
+		'Print the path of the workspace a release tag is for, checking its version. In GitHub Actions, also set the outputs path, id, name, version, and private'
 	)
 	.argument('<tag>', 'the release tag, like example@1.2.3')
 	.action(tag => {
@@ -182,7 +182,11 @@ cli_release
 		console.log(ws.path);
 
 		const outputs = process.env.GITHUB_OUTPUT;
-		if (outputs) appendFileSync(outputs, `path=${ws.path}\nid=${ws.id}\nname=${ws.name}\nversion=${ws.version}\n`);
+		if (outputs)
+			appendFileSync(
+				outputs,
+				`path=${ws.path}\nid=${ws.id}\nname=${ws.name}\nversion=${ws.version}\nprivate=${ws.private}\n`
+			);
 	});
 
 export default cli;

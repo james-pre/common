@@ -86,6 +86,11 @@ export class Monorepo {
 		return [workspace.path, ...nested.map(ws => `:(exclude)${ws.path}`)];
 	}
 
+	/** The workspaces that release commands cover by default: public ones, and private ones that have been released. */
+	public tracked(): Workspace[] {
+		return this.workspaces.filter(ws => !ws.private || this.latestRelease(ws));
+	}
+
 	/** The tags of a workspace's releases, oldest first. */
 	public releases(workspace: Workspace): string[] {
 		return this.git.tags(`${workspace.id}@*`);
@@ -119,8 +124,6 @@ export class Monorepo {
 		for (const [workspace] of entries) {
 			if (seen.has(workspace)) throw new Error(`${workspace.id} is released more than once`);
 			seen.add(workspace);
-
-			if (workspace.private) throw new Error(`${workspace.name} is private`);
 
 			const latest = this.latestRelease(workspace);
 			if (latest && !this.git.changedSince(latest, this.pathspec(workspace)))
@@ -215,14 +218,14 @@ export class Monorepo {
 	}
 
 	/**
-	 * Tag the current version of every public workspace that hasn't been.
+	 * Tag the current version of every tracked workspace that hasn't been.
 	 * @returns the tags created
 	 */
 	public createTags(): string[] {
 		const created: string[] = [];
 
-		for (const workspace of this.workspaces) {
-			if (workspace.private || !workspace.version) continue;
+		for (const workspace of this.tracked()) {
+			if (!workspace.version) continue;
 			const tag = tagName(workspace);
 			if (this.git.hasTag(tag)) continue;
 			this.git.run('tag', tag, '-m', tag);
