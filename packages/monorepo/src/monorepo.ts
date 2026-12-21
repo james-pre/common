@@ -86,15 +86,15 @@ export class Monorepo {
 		return workspace;
 	}
 
-	/** The git pathspec of a workspace's own files, which leaves out the workspaces inside it. */
+	/** The git pathspec of a workspace's own files, which leaves out the versioned workspaces inside it. */
 	public pathspec(workspace: Workspace): string[] {
-		const nested = this.workspaces.filter(ws => contains(workspace.path, ws.path));
+		const nested = this.workspaces.filter(ws => ws.version && contains(workspace.path, ws.path));
 		return [workspace.path, ...nested.map(ws => `:(exclude)${ws.path}`)];
 	}
 
-	/** The workspaces that release commands cover by default: public ones, and private ones that have been released. */
+	/** The workspaces that release commands cover by default: versioned public ones, and versioned private ones that have been released. */
 	public tracked(): Workspace[] {
-		return this.workspaces.filter(ws => !ws.private || this.latestRelease(ws));
+		return this.workspaces.filter(ws => ws.version && (!ws.private || this.latestRelease(ws)));
 	}
 
 	/** The tags of a workspace's releases, oldest first. */
