@@ -148,7 +148,7 @@ export class Monorepo {
 			for (const [workspace, bump] of entries) {
 				const changes = this.changes(workspace);
 
-				execFileSync('npm', ['version', bump, '--workspace', workspace.path, '--no-git-tag-version'], {
+				execFileSync('npm', ['version', bump, '--workspace', workspace.name, '--no-git-tag-version'], {
 					cwd: this.root,
 					stdio: ['ignore', 'ignore', 'inherit'],
 				});
