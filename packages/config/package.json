@@ -2,7 +2,7 @@
 	"name": "@james-pre/config",
 	"version": "1.2.3",
 	"description": "Manage configuration files",
-	"author": "James Prevett <jp@jamespre.dev> (https://jamespre.dev)",
+	"author": "James Prevett <jp@jamespre.dev>",
 	"license": "LGPL-3.0-or-later",
 	"funding": {
 		"type": "individual",
