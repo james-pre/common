@@ -1,0 +1,50 @@
+{
+	"name": "@james-pre/byte-size",
+	"version": "0.1.0",
+	"description": "An immutable, exact type for amounts of bytes",
+	"author": "James Prevett <jp@jamespre.dev>",
+	"license": "LGPL-3.0-or-later",
+	"funding": {
+		"type": "individual",
+		"url": "https://github.com/sponsors/james-pre"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/james-pre/common.git",
+		"directory": "packages/byte-size"
+	},
+	"homepage": "https://github.com/james-pre/common/tree/main/packages/byte-size#readme",
+	"bugs": {
+		"url": "https://github.com/james-pre/common/issues"
+	},
+	"type": "module",
+	"main": "dist/index.js",
+	"types": "dist/index.d.ts",
+	"exports": {
+		".": "./dist/index.js",
+		"./*": "./dist/*.js"
+	},
+	"files": [
+		"dist",
+		"README.md"
+	],
+	"scripts": {
+		"build": "tsc"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"peerDependencies": {
+		"zod": "^4.5.0"
+	},
+	"peerDependenciesMeta": {
+		"zod": {
+			"optional": true
+		}
+	},
+	"publishConfig": {
+		"provenance": true,
+		"access": "public"
+	},
+	"sideEffects": false
+}
