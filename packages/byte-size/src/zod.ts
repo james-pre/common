@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-/* eslint-disable no-redeclare */
 import * as z from 'zod';
 import { ZodType } from 'zod';
 import { ByteSize, type ByteSizeLike, type ByteSizeParseOptions } from './index.js';

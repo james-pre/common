@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-/* eslint-disable no-redeclare */
 import * as z from 'zod';
 import type { TemporalComparison, ZodIssueInvalidTemporal } from './errors.js';
 import type { TemporalClass, TemporalCompareOptions } from './types.js';

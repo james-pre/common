@@ -26,7 +26,7 @@
 		"format": "prettier --write .",
 		"build": "tsc -b",
 		"watch": "tsc -b -w",
-		"lint": "tsc -b --noEmit && eslint packages/*/src",
+		"lint": "tsc -b --noEmit && oxlint packages/*/src",
 		"clean": "rm -rf packages/*/dist packages/*/tsconfig.tsbuildinfo docs"
 	},
 	"engines": {
@@ -34,19 +34,17 @@
 	},
 	"devDependencies": {
 		"@commander-js/extra-typings": "^15.0.0",
-		"@eslint/js": "^10.0.1",
 		"@james-pre/config": "workspace:*",
 		"@james-pre/monorepo": "workspace:*",
 		"@types/node": "^24.7.0",
 		"commander": "^15.0.0",
-		"eslint": "^10.1.0",
-		"globals": "^17.4.0",
 		"ioium": "^1.11.1",
+		"oxlint": "^1.100.0",
+		"oxlint-tsgolint": "^7.1.2000",
 		"prettier": "^3.2.5",
-		"typedoc": "^0.28.18",
-		"typescript": "^6.0.2",
-		"typescript-eslint": "^8.58.0",
-		"utilium": "^3.7.0",
+		"typedoc": "npm:typedoc-ts7@0.28.22",
+		"typescript": "^7.1.2",
+		"utilium": "^3.17.0",
 		"zod": "^4.5.0"
 	},
 	"prettier": {

@@ -3,7 +3,7 @@
 export type TemporalName =
 	'Duration' | 'Instant' | 'PlainDate' | 'PlainDateTime' | 'PlainTime' | 'PlainYearMonth' | 'ZonedDateTime';
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* oxlint-disable typescript/no-explicit-any */
 type Constructor<Name extends TemporalName> =
 	typeof globalThis.Temporal extends Record<Name, infer Class> ? Class : any;
 
@@ -12,7 +12,7 @@ type InstanceOf<Name extends TemporalName> =
 
 type LikeOf<Name extends TemporalName> =
 	Constructor<Name> extends { from(item: infer Like, ...rest: any[]): any } ? Like : any;
-/* eslint-enable @typescript-eslint/no-explicit-any */
+/* oxlint-enable typescript/no-explicit-any */
 
 export type Duration = InstanceOf<'Duration'>;
 export type DurationLike = LikeOf<'Duration'>;

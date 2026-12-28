@@ -87,7 +87,7 @@ export type Replacements<K extends string> = ReplacementOptions
 	& (K extends Key ? Keys[K & Key] : Record<string, Value>);
 
 type ReplacementsArgs<K extends string> =
-	// eslint-disable-next-line @typescript-eslint/no-empty-object-type
+	// oxlint-disable-next-line typescript/no-empty-object-type
 	{} extends Replacements<K> ? [replacements?: Replacements<K>] : [replacements: Replacements<K>];
 
 const replacementPattern = /\{(\w+)\}/g;

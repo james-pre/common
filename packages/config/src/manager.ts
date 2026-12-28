@@ -235,7 +235,7 @@ export class Manager<
 			auto: false,
 			wasIncluded: false,
 			type: typeFromPath(path),
-			...(options[kInit] || {}),
+			...options[kInit],
 			data: file,
 			path,
 			options,
