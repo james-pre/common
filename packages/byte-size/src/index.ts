@@ -158,6 +158,10 @@ export class ByteSize {
 		return this.toString().replace(' ', '');
 	}
 
+	toPostgres() {
+		return this.bytes;
+	}
+
 	valueOf(): bigint {
 		return this.bytes;
 	}
