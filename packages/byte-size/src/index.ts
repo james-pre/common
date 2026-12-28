@@ -79,7 +79,7 @@ export interface ByteSizeParseOptions {
 }
 
 /** Anything `BigInt()` can convert, including a `ByteSize` */
-export type ByteSizeFormattable = string | number | bigint | boolean | ByteSize;
+export type BigIntCoercible = string | number | bigint | boolean | ByteSize;
 
 export interface ByteSizeFormatOptions {
 	/** Defaults to the largest binary unit that is not larger than the size, or the one with the shortest text when exact */
@@ -112,51 +112,6 @@ export class ByteSize {
 		if (bytes < 0n) throw new RangeError(`Byte sizes can not be negative: ${bytes}`);
 		this.bytes = bytes;
 		Object.freeze(this);
-	}
-
-	/**
-	 * Numbers, bigints and strings without a unit are bytes.
-	 * `KB` is 1000 bytes, while `KiB` and `K` are 1024.
-	 * A fraction of a byte in a string is rounded down.
-	 * @throws RangeError if `like` is not a valid size, including numbers that are not safe integers
-	 */
-	static from(like: ByteSizeLike, options?: ByteSizeParseOptions): ByteSize {
-		if (like instanceof ByteSize) return like;
-		switch (typeof like) {
-			case 'bigint':
-				return new ByteSize(like);
-			case 'number':
-				if (options?.strict) throw new TypeError(`Missing a unit: ${like}`);
-				if (!Number.isSafeInteger(like)) throw new RangeError(`Not a safe integer: ${like}`);
-				return new ByteSize(BigInt(like));
-			case 'string':
-				return new ByteSize(parse(like, options?.strict));
-			case 'object':
-				if (like) return new ByteSize(like.bytes);
-		}
-		throw new TypeError('Can not convert to a byte size: ' + String(like));
-	}
-
-	static compare(one: ByteSizeLike, two: ByteSizeLike): -1 | 0 | 1 {
-		const [a, b] = [ByteSize.from(one).bytes, ByteSize.from(two).bytes];
-		return a < b ? -1 : a > b ? 1 : 0;
-	}
-
-	/** Formats an amount of bytes for display, with at most 2 digits after the decimal point by default. It can be negative. */
-	static format(
-		value: ByteSizeFormattable,
-		locales?: Intl.LocalesArgument,
-		options: ByteSizeLocaleOptions = {}
-	): string {
-		const bytes = BigInt(value as bigint);
-		const { unit = largestUnit(bytes), ...rest } = options;
-		const intlUnit = intlUnits[unit];
-		const text = totalOf(bytes, unit).toLocaleString(locales, {
-			maximumFractionDigits: Math.max(2, rest.minimumFractionDigits ?? 0),
-			...rest,
-			...(intlUnit && { style: 'unit', unit: intlUnit }),
-		});
-		return intlUnit ? text : `${text} ${unit}`;
 	}
 
 	equals(other: ByteSizeLike): boolean {
@@ -198,12 +153,62 @@ export class ByteSize {
 		return ByteSize.format(this, locales, options);
 	}
 
+	/** The exact text without the space before the unit */
 	toJSON(): string {
-		return this.toString();
+		return this.toString().replace(' ', '');
 	}
 
 	valueOf(): bigint {
 		return this.bytes;
+	}
+
+	/**
+	 * Numbers, bigints and strings without a unit are bytes.
+	 * `KB` is 1000 bytes, while `KiB` and `K` are 1024.
+	 * A fraction of a byte in a string is rounded down.
+	 * @throws RangeError if `like` is not a valid size, including numbers that are not safe integers
+	 */
+	static from(like: ByteSizeLike, options?: ByteSizeParseOptions): ByteSize {
+		if (like instanceof ByteSize) return like;
+		switch (typeof like) {
+			case 'bigint':
+				return new ByteSize(like);
+			case 'number':
+				if (options?.strict) throw new TypeError(`Missing a unit: ${like}`);
+				if (!Number.isSafeInteger(like)) throw new RangeError(`Not a safe integer: ${like}`);
+				return new ByteSize(BigInt(like));
+			case 'string':
+				return new ByteSize(parse(like, options?.strict));
+			case 'object':
+				if (like) return new ByteSize(like.bytes);
+		}
+		throw new TypeError('Can not convert to a byte size: ' + String(like));
+	}
+
+	static compare(one: ByteSizeLike, two: ByteSizeLike): -1 | 0 | 1 {
+		const [a, b] = [ByteSize.from(one).bytes, ByteSize.from(two).bytes];
+		return a < b ? -1 : a > b ? 1 : 0;
+	}
+
+	/** Formats an amount of bytes for display, with at most 2 digits after the decimal point by default. It can be negative. */
+	static format(value: BigIntCoercible, locales?: Intl.LocalesArgument, options: ByteSizeLocaleOptions = {}): string {
+		const bytes = BigInt(value as bigint);
+		const { unit = largestUnit(bytes), ...rest } = options;
+		const intlUnit = intlUnits[unit];
+		const text = totalOf(bytes, unit).toLocaleString(locales, {
+			maximumFractionDigits: Math.max(2, rest.minimumFractionDigits ?? 0),
+			...rest,
+			...(intlUnit && { style: 'unit', unit: intlUnit }),
+		});
+		return intlUnit ? text : `${text} ${unit}`;
+	}
+
+	static sum(values: Iterable<ByteSizeLike>): ByteSize {
+		let total = 0n;
+		for (const value of values) {
+			total += ByteSize.from(value).bytes;
+		}
+		return new ByteSize(total);
 	}
 }
 

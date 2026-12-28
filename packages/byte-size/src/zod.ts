@@ -153,6 +153,8 @@ export function byteSize(params?: string | ZodByteSizeParams): ZodByteSize {
 	return new ZodByteSize({ type: kind, ...z.core.util.normalizeParams(params) });
 }
 
+export default byteSize;
+
 export function isZodByteSize(schema: z.core.$ZodType): schema is ZodByteSize {
 	return (schema._zod.def.type as string) == 'byte_size';
 }

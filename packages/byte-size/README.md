@@ -12,7 +12,7 @@ limit.total('MiB'); // 1536
 limit.equals('1536 MiB'); // true
 ByteSize.compare('1 KB', '1 KiB'); // -1
 
-JSON.stringify({ limit }); // {"limit":"1.5 GiB"}
+JSON.stringify({ limit }); // {"limit":"1.5GiB"}
 ```
 
 `ByteSize.from` takes a `ByteSizeLike`: a string, a number or bigint of bytes, or another `ByteSize`. Units are not case sensitive, and `KB` is always 1000 bytes while `KiB` is 1024. Strings can also have a shortened binary unit like `5M`, or no unit for bytes like `123`. With `{ strict: true }`, numbers and strings without a full unit are rejected.
@@ -28,7 +28,7 @@ Sizes can't be negative, so `subtract` throws a `RangeError` if the other size i
 
 ## Formatting
 
-`toString()` and `toJSON()` are exact, using the unit that results in the shortest text. Options are for displaying a size:
+`toString()` is exact, using the unit that results in the shortest text. `toJSON()` is the same without the space. Options are for displaying a size:
 
 ```ts
 const size = ByteSize.from(123_456_789);
